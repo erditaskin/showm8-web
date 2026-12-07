@@ -1,16 +1,21 @@
 import { useLocale } from "../i18n/locale";
 import { useEffect, useId, useRef, useState } from "react";
 import { Popover } from "radix-ui";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Search } from "lucide-react";
 import { searchText } from "../i18n/search-text";
 import type { AppOption } from "./AppSelect";
 
 type AppAutocompleteProps = {
   label: string;
-  options: readonly AppOption[];
+  options: readonly (AppOption & { inputValue?: string })[];
   name: string;
   value: string;
   onValueChange: (value: string) => void;
+  freeText?: boolean;
+  placeholder?: string;
+  maxLength?: number;
+  onOptionSelect?: (value: string) => void;
+  hideLabel?: boolean;
 };
 
 export const AppAutocomplete = ({
@@ -19,6 +24,11 @@ export const AppAutocomplete = ({
   name,
   value,
   onValueChange,
+  freeText = false,
+  placeholder,
+  maxLength,
+  onOptionSelect,
+  hideLabel,
 }: AppAutocompleteProps) => {
   const { tr } = useLocale();
   const id = useId();
@@ -30,9 +40,10 @@ export const AppAutocomplete = ({
   const [active, setActive] = useState(-1);
 
   const selected = options.find((option) => option.value === value);
-  const filtered = options.filter((option) =>
+  const filtered = freeText ? options : options.filter((option) =>
     searchText(option.label).includes(searchText(query)),
   );
+  const visible = open && (!freeText || filtered.length > 0);
   const changeOpen = (next: boolean) => {
     setOpen(next);
     if (!next) {
@@ -41,11 +52,13 @@ export const AppAutocomplete = ({
     }
   };
 
-  const choose = (option: AppOption) => {
+  const choose = (option: AppOption & { inputValue?: string }) => {
     if (option.disabled) return;
     input.current?.focus();
-    onValueChange(option.value);
+    const nextValue = freeText ? option.inputValue ?? option.label : option.value;
+    onValueChange(nextValue);
     changeOpen(false);
+    onOptionSelect?.(nextValue);
   };
 
   useEffect(() => {
@@ -57,11 +70,11 @@ export const AppAutocomplete = ({
 
   return (
     <div className="app-choice-field">
-      <label htmlFor={id} id={`${id}-label`}>
+      <label htmlFor={id} id={`${id}-label`} className={hideLabel ? "visually-hidden" : undefined}>
         {label}
       </label>
-      <input type="hidden" name={name} value={value} />
-      <Popover.Root open={open} onOpenChange={changeOpen}>
+      {!freeText && <input type="hidden" name={name} value={value} />}
+      <Popover.Root open={visible} onOpenChange={changeOpen}>
         <Popover.Anchor asChild>
           <div
             ref={control}
@@ -71,22 +84,26 @@ export const AppAutocomplete = ({
               changeOpen(true);
             }}
           >
+            {freeText && <Search size={16} aria-hidden="true" />}
             <input
               id={id}
               ref={input}
+              name={freeText ? name : undefined}
+              maxLength={maxLength}
               role="combobox"
               autoComplete="off"
               aria-autocomplete="list"
-              aria-expanded={open}
-              aria-controls={open ? listId : undefined}
+              aria-expanded={visible}
+              aria-controls={visible ? listId : undefined}
               aria-activedescendant={
-                open && active >= 0 ? `${listId}-${active}` : undefined
+                visible && active >= 0 && active < filtered.length ? `${listId}-${active}` : undefined
               }
-              value={open ? query : (selected?.label ?? "")}
-              placeholder={open ? selected?.label : undefined}
+              value={freeText ? value : open ? query : (selected?.label ?? "")}
+              placeholder={freeText ? placeholder : open ? selected?.label : undefined}
               onFocus={() => changeOpen(true)}
               onChange={(event) => {
-                setQuery(event.target.value);
+                if (freeText) onValueChange(event.target.value);
+                else setQuery(event.target.value);
                 setActive(-1);
                 changeOpen(true);
               }}
@@ -113,15 +130,13 @@ export const AppAutocomplete = ({
                   );
                 }
                 if (event.key === "Enter" && open) {
-                  event.preventDefault();
-                  const option =
-                    filtered[active] ??
-                    (filtered.length === 1 ? filtered[0] : undefined);
+                  const option = filtered[active] ?? (!freeText && filtered.length === 1 ? filtered[0] : undefined);
+                  if (option || !freeText) event.preventDefault();
                   if (option) choose(option);
                 }
               }}
             />
-            <ChevronDown size={16} aria-hidden="true" />
+            {!freeText && <ChevronDown size={16} aria-hidden="true" />}
           </div>
         </Popover.Anchor>
         <Popover.Portal>
@@ -141,7 +156,7 @@ export const AppAutocomplete = ({
             }}
           >
             <div role="listbox" id={listId} aria-labelledby={`${id}-label`}>
-              {!filtered.length && (
+              {!freeText && !filtered.length && (
                 <div className="app-choice-empty" role="status">
                   {tr.noOptions}
                 </div>

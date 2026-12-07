@@ -10,12 +10,12 @@ import {
   Compass,
   House,
   MessagesSquare,
-  Search,
   UserRound,
   UsersRound,
 } from "lucide-react";
 import { navigation } from "../router/routes";
 import { ThemeControl } from "../theme/ThemeControl";
+import { CatalogAutocomplete } from "../ui/CatalogAutocomplete";
 import { AppLink } from "../ui/AppLink";
 import { AppFooter } from "./AppFooter";
 import { Brand } from "./Brand";
@@ -94,8 +94,7 @@ export const AppShell = ({
         </nav>
         <div className="header-actions">
           <form className="header-search" action={localizedHref("/discover", locale)}>
-            <Search size={17} aria-hidden="true" />
-            <input name="q" aria-label={tr.search} placeholder={tr.search} />
+            <CatalogAutocomplete compact />
           </form>
           <ThemeControl />
           <AppLink

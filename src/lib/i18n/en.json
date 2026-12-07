@@ -428,6 +428,9 @@
   },
   "extra": {
     "previousResultPage": "Previous page",
+    "catalogLoadMore": "Load more shows",
+    "catalogLoadError": "Could not load shows.",
+    "catalogRetry": "Try again",
     "nextResultPage": "Next page",
 
     "photoLicense": "License",

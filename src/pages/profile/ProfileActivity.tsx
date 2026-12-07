@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { showFromWire, useBootstrap } from "../../lib/api/bootstrap";
+import { showFromWire, useBootstrap, type CatalogWire } from "../../lib/api/bootstrap";
 import type { films } from "../../lib/data/credits-preview";
 import { extraDictionary } from "../../lib/i18n/extras";
 import { filmBySlug } from "../../lib/data/credits-preview";
@@ -67,9 +67,21 @@ export const ActivityCard = ({
   const [revealed, setRevealed] = useState(false);
   const { target, kind } = entry;
   const bootstrap = useBootstrap();
-  const record = bootstrap.catalog?.find((show) => show.slug === target.slug);
-  const show = bootstrap.enabled ? record && showFromWire(record) : profileShow(target.slug);
+  const catalogRecord = bootstrap.catalog?.find((show) => show.slug === target.slug);
   const filmsSource = bootstrap.reference?.films as typeof films | undefined;
+  const catalogCard = useQuery({
+    queryKey: ["catalog-card", target.slug],
+    enabled: bootstrap.enabled && !catalogRecord && !filmsSource?.some((item) => item.slug === target.slug),
+    staleTime: 300_000,
+    queryFn: async ({ signal }) => {
+      const response = await fetch(`/api/v1/catalog/${encodeURIComponent(target.slug)}/card`, { signal });
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error(`Catalog request failed (${response.status})`);
+      return response.json() as Promise<CatalogWire>;
+    },
+  });
+  const record = catalogRecord ?? catalogCard.data;
+  const show = bootstrap.enabled ? record && showFromWire(record) : profileShow(target.slug);
   const film = !show ? bootstrap.enabled ? filmsSource?.find((item) => item.slug === target.slug) : filmBySlug(target.slug) : undefined;
   const title = show?.title ?? film?.title;
   const presentation = useQuery({

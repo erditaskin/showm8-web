@@ -59,8 +59,9 @@ h1, h2 { letter-spacing: -.045em; }
 .app-nav, .header-actions { display: flex; align-items: center; gap: 8px; }
 .app-nav a { display: flex; align-items: center; gap: 7px; padding: 11px 12px; color: var(--muted); border-radius: 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .app-nav a[aria-current], .app-nav a:hover { background: var(--accent-surface); color: var(--text); }
-.header-search { display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--page); border-radius: 10px; padding: 9px; color: var(--muted); }
-.header-search input { width: 76px; border: 0; background: transparent; color: var(--text); min-width: 0; font-size: 13px; }
+.header-search { display: flex; width: clamp(112px, 15vw, 205px); }
+.header-search > div { width: 100%; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .theme-control { display: flex; border: 1px solid var(--line); padding: 3px; border-radius: 10px; background: var(--page); }
 .theme-control button { display: grid; place-items: center; border: 0; border-radius: 7px; width: 29px; height: 29px; background: transparent; color: var(--muted); }
 .theme-control button[aria-pressed="true"] { background: var(--accent-surface); color: var(--text); }
@@ -799,7 +800,6 @@ h1, h2 { letter-spacing: -.045em; }
   .account-main { width: min(100% - 48px,1080px); }
   .social-shell .app-nav { display: none; }
   .social-shell .header-search { display: flex; }
-  .social-shell .header-search input { width: clamp(76px,12vw,180px); }
   .social-layout { --rail-left: 172px; --rail-right: 217px; --rail-gap: 16px; display: grid; grid-template-columns: var(--rail-left) minmax(0,1fr); align-items: start; gap: var(--rail-gap); }
   .social-menu { display: grid; gap: 4px; align-self: start; position: sticky; top: 16px; padding: 7px; }
   .social-menu a { display: flex; min-height: 44px; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; color: var(--muted); font-size: 13px; font-weight: 750; }
@@ -1062,3 +1062,8 @@ body:has(.admin-drawer) .app-select-menu { z-index: 126; }
 .admin-credit-name .credit-portrait { width: 30px; height: 36px; }
 .credit-portrait-attribution { font-size: 12px; }
 .credit-portrait-attribution a { text-decoration: underline; text-underline-offset: 2px; }
+
+.catalog-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding-block: 14px; }
+.catalog-pagination { justify-content: center; }
+.catalog-page-numbers, .catalog-page-number { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.catalog-page-number .app-link { min-width: 40px; justify-content: center; }

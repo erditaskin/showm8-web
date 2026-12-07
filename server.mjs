@@ -42,7 +42,28 @@ const readApi = async (path, cookie) => {
   return response.json();
 };
 
-const loadBootstrap = async (path, cookies) => {
+const loadDiscovery = async (params) => {
+  const filters = new URLSearchParams();
+  for (const key of ["q", "genre", "country", "audio", "status"]) {
+    const value = params.get(key)?.trim().slice(0, key === "q" ? 100 : 32);
+    if (value) filters.set(key, value);
+  }
+  const section = params.get("section");
+  const mode = section === "popular" || section === "new" ? section : "results";
+  if (filters.size || mode !== "results" || params.has("page")) {
+    const requested = Number(params.get("page") ?? 1);
+    filters.set("page", String(Number.isSafeInteger(requested) ? Math.min(100_000, Math.max(1, requested)) : 1));
+    filters.set("mode", mode);
+    return { results: await readApi(`/v1/catalog/browse?${filters}`) };
+  }
+  const [popular, newShows] = await Promise.all([
+    readApi("/v1/catalog/browse?mode=popular&size=12"),
+    readApi("/v1/catalog/browse?mode=new&size=12"),
+  ]);
+  return { popular, newShows };
+};
+
+const loadBootstrap = async (path, cookies, params) => {
   if (!apiOrigin) return { enabled: false };
   const slug = catalogRoute.exec(path)?.[1];
   const filmSlug = /^\/films\/([a-z0-9-]+)$/u.exec(path)?.[1];
@@ -54,9 +75,9 @@ const loadBootstrap = async (path, cookies) => {
     ...(["/", "/profile", "/profile/preview", "/diary"].includes(path) || path.startsWith("/members/") ? ["films"] : []),
   ];
   const memberName = /^\/members\/([a-z0-9_.]{2,32})$/u.exec(path)?.[1];
-  const [viewer, catalogResult, detail, memberResult, reference] = await Promise.all([
+  const [viewer, catalogResult, detail, memberResult, reference, homeCatalog, discovery] = await Promise.all([
     cookies?.includes("showm8_session=") ? readApi("/v1/session", cookies) : null,
-    ["/discover", "/", "/watchlist", "/calendar", "/profile", "/profile/preview", "/lists", "/catalog-corrections", "/notifications", "/diary"].includes(path) || /^(\/people\/|\/members\/)/u.test(path) ? readApi("/v1/catalog") : undefined,
+    ["/watchlist", "/calendar", "/profile", "/profile/preview", "/lists", "/catalog-corrections", "/notifications", "/diary"].includes(path) || /^(\/people\/|\/members\/)/u.test(path) ? readApi("/v1/catalog") : undefined,
     slug ? readApi(`/v1/catalog/${slug}`) : undefined,
     memberName ? readApi(`/v1/members?username=${encodeURIComponent(memberName)}`, cookies) : undefined,
     Promise.all(referenceNames.map(async (name) => {
@@ -66,11 +87,14 @@ const loadBootstrap = async (path, cookies) => {
       if (name === "stills" && slug) query.set("slug", slug);
       return [name, await readApi(`/v1/reference/${name}${query.size ? `?${query}` : ""}`)];
     })),
+    path === "/" ? readApi("/v1/catalog/browse?mode=home") : undefined,
+    path === "/discover" ? loadDiscovery(params) : undefined,
   ]);
   if (path === "/" && viewer) reference.push(["home", await readApi("/v1/me/home", cookies)]);
   return { enabled: true, member: path.startsWith("/members/") ? memberResult?.[0] ?? null : undefined, reference: Object.fromEntries(reference),
     today: new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul", dateStyle: "short" }).format(new Date()),
-    viewer: viewer ?? undefined, catalog: catalogResult?.items, detail: slug ? detail ?? null : undefined };
+    viewer: viewer ?? undefined, catalog: catalogResult?.items, detail: slug ? detail ?? null : undefined,
+    homeCatalog, discovery };
 };
 
 const renderRequest = async (request, response) => {
@@ -122,7 +146,7 @@ const renderRequest = async (request, response) => {
       }).end();
       return;
     }
-    const bootstrap = await loadBootstrap(viewPath, request.headers.cookie);
+    const bootstrap = await loadBootstrap(viewPath, request.headers.cookie, url.searchParams);
     const locale = explicit ?? queryLocale ?? bootstrap.viewer?.locale ?? preferred ?? countryLocale;
     if (queryLocale || !explicit || pathname === `/${explicit}`) {
       if (queryLocale) url.searchParams.delete("language");

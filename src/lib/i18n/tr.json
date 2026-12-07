@@ -428,6 +428,9 @@
   },
   "extra": {
     "previousResultPage": "Önceki sayfa",
+    "catalogLoadMore": "Daha fazla dizi yükle",
+    "catalogLoadError": "Diziler yüklenemedi.",
+    "catalogRetry": "Tekrar dene",
     "nextResultPage": "Sonraki sayfa",
 
     "photoLicense": "Lisans",

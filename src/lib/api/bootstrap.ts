@@ -8,6 +8,8 @@ export type CatalogWire = {
   metadata: { sourceUrl?: string; synopsis?: string; synopsisEn?: string; genre?: string; country?: string; status?: string; collection?: string; language?: string };
 };
 export type CatalogDetailWire = CatalogWire & { seasons: { number: number; episodes: { number: number; title: string }[] }[] };
+export type HomeCatalogPage = { items: CatalogWire[]; nextCursor: string | null };
+export type DiscoverCatalogPage = { items: CatalogWire[]; total: number; page: number; pages: number };
 export type WebBootstrap = {
   enabled: boolean;
   today?: string;
@@ -15,6 +17,8 @@ export type WebBootstrap = {
   reference?: Record<string, unknown>;
   viewer?: { id: string; username: string; locale: "tr" | "en"; moderator: boolean; admin?: boolean; state?: string };
   catalog?: CatalogWire[];
+  homeCatalog?: HomeCatalogPage;
+  discovery?: { results?: DiscoverCatalogPage; popular?: DiscoverCatalogPage; newShows?: DiscoverCatalogPage };
   detail?: CatalogDetailWire | null;
 };
 export const BootstrapContext = createContext<WebBootstrap>({ enabled: false });
